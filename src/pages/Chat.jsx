@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { base44 } from '@/api/base44Client';
+import { base44, isBase44Configured } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, Send, Bot, Trash2, Sparkles } from 'lucide-react';
@@ -247,32 +247,45 @@ YOUR TASK:
 
 Remember: The user trusts you to help them understand and care for their battery. Be the expert friend they can rely on.`;
 
-    let response;
-    try {
-      response = await base44.integrations.Core.InvokeLLM({
-        prompt,
-        model: "claude_sonnet_4_6",
-        response_json_schema: {
-          type: "object",
-          properties: { response: { type: "string" } },
-          required: ["response"]
+    let answer = null;
+
+    if (isBase44Configured) {
+      try {
+        const response = await base44.integrations.Core.InvokeLLM({
+          prompt,
+          model: "claude_sonnet_4_6",
+          response_json_schema: {
+            type: "object",
+            properties: { response: { type: "string" } },
+            required: ["response"]
+          }
+        });
+        answer = typeof response === 'string' ? response : response?.response;
+      } catch {
+        try {
+          // Fallback to default model if claude fails
+          const response = await base44.integrations.Core.InvokeLLM({
+            prompt,
+            response_json_schema: {
+              type: "object",
+              properties: { response: { type: "string" } },
+              required: ["response"]
+            }
+          });
+          answer = typeof response === 'string' ? response : response?.response;
+        } catch {
+          answer = null;
         }
-      });
-    } catch {
-      // Fallback to default model if claude fails
-      response = await base44.integrations.Core.InvokeLLM({
-        prompt,
-        response_json_schema: {
-          type: "object",
-          properties: { response: { type: "string" } },
-          required: ["response"]
-        }
-      });
+      }
+    }
+
+    if (!answer) {
+      answer = `**Shield AI · offline analysis**\n\nThe AI service isn't connected in this deployment, so here's a live analysis from your battery telemetry:\n\n${buildSmartAnalysis()}\n\n**General guidance:** keep cell temperatures below 35°C, avoid charging above 80% for daily use, and charge during off-peak hours. Check the Safety Info page for thermal runaway prevention steps.`;
     }
 
     setMessages(prev => [...prev, {
       role: 'assistant',
-      content: response.response,
+      content: answer,
       timestamp: new Date()
     }]);
 

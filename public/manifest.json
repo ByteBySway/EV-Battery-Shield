@@ -1,0 +1,17 @@
+{
+  "name": "EV Battery Shield",
+  "short_name": "Battery Shield",
+  "description": "Intelligent real-time thermal telemetry and thermal runaway mitigation for electric vehicles.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#030712",
+  "theme_color": "#030712",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
