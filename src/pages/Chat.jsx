@@ -402,17 +402,15 @@ Remember: The user trusts you to help them understand and care for their battery
             ))}
             {isLoading && <TypingIndicator />}
           </AnimatePresence>
+          {messages.length <= 2 && !isLoading && (
+            <QuickPrompts onSelect={handleSend} />
+          )}
           <div ref={messagesEndRef} />
         </div>
       </div>
 
-      {/* Quick Prompts */}
-      {messages.length <= 2 && !isLoading && (
-        <QuickPrompts onSelect={handleSend} />
-      )}
-
       {/* Input Area */}
-      <div className="fixed bottom-16 left-0 right-0 bg-gray-950/95 backdrop-blur-xl border-t border-gray-800/50 p-4">
+      <div className="fixed bottom-16 left-0 right-0 z-30 bg-gray-950/95 backdrop-blur-xl border-t border-gray-800/50 p-4">
         <div className="flex gap-2 max-w-lg mx-auto">
           <div className="relative flex-1">
             <Input
