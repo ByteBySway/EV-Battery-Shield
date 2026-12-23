@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
@@ -15,10 +15,11 @@ export default function Graphs() {
   const [timeRange, setTimeRange] = useState('day');
   const [chartData, setChartData] = useState([]);
 
-  const { data: readings = [] } = useQuery({
+  const { data: rawReadings = [] } = useQuery({
     queryKey: ['batteryReadings'],
     queryFn: () => base44.entities.BatteryReading.list('-timestamp', 100)
   });
+  const readings = Array.isArray(rawReadings) ? rawReadings : [];
 
   // Generate sample data for demonstration or pull from database
   useEffect(() => {
@@ -27,9 +28,9 @@ export default function Graphs() {
       const baseTime = moment();
 
       // If we have actual database readings, use them to build consistent trend graphs!
-      if (readings && readings.length >= 10) {
+      if (readings.length >= 10) {
         // Sort readings from oldest to newest
-        const sortedReadings = [...readings].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+        const sortedReadings = [...readings].sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
         const formatted = sortedReadings.map(r => ({
           time: moment(r.timestamp).format(
             timeRange === 'day' ? 'HH:mm' : timeRange === 'week' ? 'ddd DD' : 'MMM D'

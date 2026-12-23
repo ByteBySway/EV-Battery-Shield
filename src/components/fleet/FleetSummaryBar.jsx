@@ -1,4 +1,3 @@
-import React from 'react';
 import { CheckCircle, AlertTriangle, XCircle, Car } from 'lucide-react';
 
 export default function FleetSummaryBar({ vehicles }) {

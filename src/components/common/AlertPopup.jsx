@@ -1,12 +1,15 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AlertTriangle, X, Volume2, VolumeX } from 'lucide-react';
+import { AlertTriangle, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 export default function AlertPopup({ alert, onDismiss, soundEnabled }) {
   const [show, setShow] = useState(true);
 
   useEffect(() => {
+    if (alert) {
+      setShow(true);
+    }
     if (alert && soundEnabled) {
       // Create a simple beep sound
       try {
@@ -23,7 +26,7 @@ export default function AlertPopup({ alert, onDismiss, soundEnabled }) {
         
         oscillator.start();
         setTimeout(() => oscillator.stop(), 200);
-      } catch (e) {
+      } catch {
         console.log('Audio not supported');
       }
     }

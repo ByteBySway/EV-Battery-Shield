@@ -1,4 +1,3 @@
-import React from 'react';
 import { motion } from 'framer-motion';
 import { AlertTriangle, Flame, Zap, Battery, CircleSlash, Activity, X, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -52,7 +51,7 @@ export default function AlertCard({ alert, onMarkRead, onResolve }) {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
             <span className={`text-sm font-semibold ${config.color} capitalize`}>
-              {alert.type.replace('_', ' ')}
+              {alert.type?.replace('_', ' ') || 'Alert'}
             </span>
             <span className={`text-xs px-2 py-0.5 rounded-full ${config.bg} ${config.color} capitalize`}>
               {alert.severity}

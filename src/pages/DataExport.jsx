@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { format, parseISO } from 'date-fns';
+import { format } from 'date-fns';
 import { toast } from 'sonner';
 
 export default function DataExport() {
@@ -16,10 +16,11 @@ export default function DataExport() {
   const [isExporting, setIsExporting] = useState(false);
 
   // Fetch data based on date range
-  const { data: readings = [], refetch } = useQuery({
+  const { data: readings = [] } = useQuery({
     queryKey: ['exportReadings', startDate, endDate],
     queryFn: async () => {
-      const allReadings = await base44.entities.BatteryReading.list('-timestamp', 1000);
+      const raw = await base44.entities.BatteryReading.list('-timestamp', 1000);
+      const allReadings = Array.isArray(raw) ? raw : [];
       return allReadings.filter(r => {
         const readingDate = new Date(r.timestamp);
         return readingDate >= new Date(startDate) && readingDate <= new Date(endDate + 'T23:59:59');
@@ -30,7 +31,8 @@ export default function DataExport() {
   const { data: alerts = [] } = useQuery({
     queryKey: ['exportAlerts', startDate, endDate],
     queryFn: async () => {
-      const allAlerts = await base44.entities.Alert.list('-created_date', 1000);
+      const raw = await base44.entities.Alert.list('-created_date', 1000);
+      const allAlerts = Array.isArray(raw) ? raw : [];
       return allAlerts.filter(a => {
         const alertDate = new Date(a.created_date);
         return alertDate >= new Date(startDate) && alertDate <= new Date(endDate + 'T23:59:59');
@@ -41,7 +43,8 @@ export default function DataExport() {
   const { data: greenData = [] } = useQuery({
     queryKey: ['exportGreen', startDate, endDate],
     queryFn: async () => {
-      const allGreen = await base44.entities.GreenEnergy.list('-date', 1000);
+      const raw = await base44.entities.GreenEnergy.list('-date', 1000);
+      const allGreen = Array.isArray(raw) ? raw : [];
       return allGreen.filter(g => {
         const greenDate = new Date(g.date);
         return greenDate >= new Date(startDate) && greenDate <= new Date(endDate + 'T23:59:59');
@@ -107,23 +110,23 @@ export default function DataExport() {
       };
     }
 
-    const temps = readings.map(r => r.temperature).filter(Boolean);
-    const voltages = readings.map(r => r.voltage).filter(Boolean);
-    const healthScores = readings.map(r => r.health_score).filter(Boolean);
+    const temps = readings.map(r => r.temperature).filter((v) => typeof v === 'number' && !Number.isNaN(v));
+    const voltages = readings.map(r => r.voltage).filter((v) => typeof v === 'number' && !Number.isNaN(v));
+    const healthScores = readings.map(r => r.health_score).filter((v) => typeof v === 'number' && !Number.isNaN(v));
 
     // Count charge cycles (when battery goes from <20% to >80%)
     let chargeCycles = 0;
     for (let i = 1; i < readings.length; i++) {
-      if (readings[i-1].percentage < 20 && readings[i].percentage > 80) {
+      if (readings[i - 1].percentage < 20 && readings[i].percentage > 80) {
         chargeCycles++;
       }
     }
 
     return {
-      avgTemp: (temps.reduce((a, b) => a + b, 0) / temps.length).toFixed(1),
-      maxTemp: Math.max(...temps).toFixed(1),
-      avgVoltage: (voltages.reduce((a, b) => a + b, 0) / voltages.length).toFixed(1),
-      avgHealthScore: Math.round(healthScores.reduce((a, b) => a + b, 0) / healthScores.length),
+      avgTemp: temps.length > 0 ? (temps.reduce((a, b) => a + b, 0) / temps.length).toFixed(1) : '0.0',
+      maxTemp: temps.length > 0 ? Math.max(...temps).toFixed(1) : '0.0',
+      avgVoltage: voltages.length > 0 ? (voltages.reduce((a, b) => a + b, 0) / voltages.length).toFixed(1) : '0.0',
+      avgHealthScore: healthScores.length > 0 ? Math.round(healthScores.reduce((a, b) => a + b, 0) / healthScores.length) : 0,
       totalChargeCycles: chargeCycles,
       criticalAlerts: alerts.filter(a => a.severity === 'critical').length,
       warningAlerts: alerts.filter(a => a.severity === 'warning').length,

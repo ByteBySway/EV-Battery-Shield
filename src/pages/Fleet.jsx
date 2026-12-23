@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
-import { ChevronLeft, Car, AlertTriangle, CheckCircle, XCircle, Zap, Thermometer, Activity } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import FleetVehicleCard from '@/components/fleet/FleetVehicleCard';
 import FleetSummaryBar from '@/components/fleet/FleetSummaryBar';
 

@@ -72,6 +72,7 @@ export const PAGES = {
     "Dashboard": Dashboard,
     "DataExport": DataExport,
     "Export": Export,
+    "Fleet": Fleet,
     "Graphs": Graphs,
     "GreenEnergy": GreenEnergy,
     "Helpline": Helpline,

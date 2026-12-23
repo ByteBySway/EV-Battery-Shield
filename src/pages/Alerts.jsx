@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Bell, BellOff, Filter, CheckCheck } from 'lucide-react';
+import { ArrowLeft, BellOff, CheckCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { Button } from '@/components/ui/button';
@@ -15,14 +15,15 @@ export default function Alerts() {
   const [filter, setFilter] = useState('all');
   const queryClient = useQueryClient();
 
-  const { data: alerts = [], isLoading } = useQuery({
+  const { data: rawAlerts = [] } = useQuery({
     queryKey: ['alerts'],
     queryFn: () => base44.entities.Alert.list('-created_date', 50)
   });
+  const alerts = Array.isArray(rawAlerts) ? rawAlerts : [];
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }) => base44.entities.Alert.update(id, data),
-    onSuccess: () => queryClient.invalidateQueries(['alerts'])
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['alerts'] })
   });
 
   const markAllRead = async () => {
@@ -30,7 +31,7 @@ export default function Alerts() {
     for (const alert of unread) {
       await base44.entities.Alert.update(alert.id, { is_read: true });
     }
-    queryClient.invalidateQueries(['alerts']);
+    queryClient.invalidateQueries({ queryKey: ['alerts'] });
   };
 
   const filteredAlerts = alerts.filter(alert => {

@@ -1,4 +1,3 @@
-import React from 'react';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Flame, AlertTriangle, ShieldCheck, Zap, Thermometer, BatteryWarning, CheckCircle2, Leaf, TrendingUp, Shield } from 'lucide-react';
 import { Link } from 'react-router-dom';
