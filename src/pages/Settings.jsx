@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Bell, Volume2, Thermometer, Zap, Battery, Save, Plus, Trash2, Car } from 'lucide-react';
+import { ArrowLeft, Bell, Thermometer, Zap, Battery, Save, Car } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { Button } from '@/components/ui/button';
@@ -15,11 +15,12 @@ import { toast } from 'sonner';
 
 export default function Settings() {
   const queryClient = useQueryClient();
-  
-  const { data: settings = [] } = useQuery({
+
+  const { data: rawSettings = [] } = useQuery({
     queryKey: ['batterySettings'],
     queryFn: () => base44.entities.BatterySettings.list()
   });
+  const settings = Array.isArray(rawSettings) ? rawSettings : [];
 
   const [formData, setFormData] = useState({
     battery_id: 'EV-001',
@@ -35,7 +36,7 @@ export default function Settings() {
 
   useEffect(() => {
     if (settings.length > 0) {
-      setFormData({ ...formData, ...settings[0] });
+      setFormData(prev => ({ ...prev, ...settings[0] }));
     }
   }, [settings]);
 
@@ -48,8 +49,11 @@ export default function Settings() {
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(['batterySettings']);
+      queryClient.invalidateQueries({ queryKey: ['batterySettings'] });
       toast.success('Settings saved successfully');
+    },
+    onError: () => {
+      toast.error('Failed to save settings');
     }
   });
 
@@ -73,9 +77,9 @@ export default function Settings() {
               <p className="text-xs text-gray-500">Configure your preferences</p>
             </div>
           </div>
-          <Button 
+          <Button
             onClick={handleSave}
-            disabled={saveMutation.isLoading}
+            disabled={saveMutation.isPending}
             className="bg-emerald-600 hover:bg-emerald-700"
           >
             <Save className="w-4 h-4 mr-1" />

@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { Bell, Settings, ChevronRight, MessageCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
@@ -10,7 +10,6 @@ import { Button } from '@/components/ui/button';
 import AnimatedGauge from '@/components/dashboard/AnimatedGauge';
 import BatteryVisual from '@/components/dashboard/BatteryVisual';
 import HealthScoreCard from '@/components/dashboard/HealthScoreCard';
-import StatusIndicator from '@/components/dashboard/StatusIndicator';
 import QuickStats from '@/components/dashboard/QuickStats';
 import AlertPopup from '@/components/common/AlertPopup';
 import PredictionCard from '@/components/prediction/PredictionCard';
@@ -18,7 +17,6 @@ import EcoScoreCard from '@/components/green/EcoScoreCard';
 
 export default function Dashboard() {
   const [activeAlert, setActiveAlert] = useState(null);
-  const [soundEnabled, setSoundEnabled] = useState(true);
   const queryClient = useQueryClient();
 
   // Base values for gradual simulation
@@ -36,93 +34,89 @@ export default function Dashboard() {
   });
 
   const [liveData, setLiveData] = useState(initialReading());
-
-  // Fetch stored readings
-  const { data: readings = [] } = useQuery({
-    queryKey: ['batteryReadings'],
-    queryFn: () => base44.entities.BatteryReading.list('-timestamp', 50)
-  });
+  const liveDataRef = useRef(liveData);
+  liveDataRef.current = liveData;
 
   // Fetch alerts
-  const { data: alerts = [] } = useQuery({
+  const { data: rawAlerts = [] } = useQuery({
     queryKey: ['alerts'],
     queryFn: () => base44.entities.Alert.filter({ is_resolved: false }, '-created_date', 10)
   });
+  const alerts = Array.isArray(rawAlerts) ? rawAlerts : [];
 
   // Fetch green energy data
-  const { data: greenData = [] } = useQuery({
+  const { data: rawGreenData = [] } = useQuery({
     queryKey: ['greenEnergy'],
     queryFn: () => base44.entities.GreenEnergy.list('-date', 1)
   });
+  const greenData = Array.isArray(rawGreenData) ? rawGreenData : [];
 
   // Simulate real-time updates smoothly
   useEffect(() => {
     let tickCount = 0;
 
     const interval = setInterval(() => {
-      setLiveData(prev => {
-        tickCount++;
+      tickCount++;
+      const prev = liveDataRef.current;
 
-        // Only fluctuate 15% of the time, otherwise values remain completely constant
-        const shouldFluctuate = Math.random() < 0.15;
+      // Only fluctuate 15% of the time, otherwise values remain completely constant
+      const shouldFluctuate = Math.random() < 0.15;
 
-        const tempChange = shouldFluctuate ? (Math.random() - 0.5) * 0.3 : 0;
-        const voltChange = shouldFluctuate ? (Math.random() - 0.5) * 0.8 : 0;
-        const currChange = shouldFluctuate ? (Math.random() - 0.5) * 0.6 : 0;
-        
-        const newTemp = Math.max(22, Math.min(38, prev.temperature + tempChange));
-        const newVolt = Math.max(360, Math.min(395, prev.voltage + voltChange));
-        const newCurr = Math.max(10, Math.min(30, prev.current + currChange));
-        
-        // Slowly drop charge level over time (e.g. 5% chance of dropping 1%)
-        const newPerc = Math.max(10, prev.percentage - (Math.random() > 0.95 ? 1 : 0));
+      const tempChange = shouldFluctuate ? (Math.random() - 0.5) * 0.3 : 0;
+      const voltChange = shouldFluctuate ? (Math.random() - 0.5) * 0.8 : 0;
+      const currChange = shouldFluctuate ? (Math.random() - 0.5) * 0.6 : 0;
 
-        const newReading = {
-          ...prev,
-          temperature: newTemp,
-          voltage: newVolt,
-          current: newCurr,
-          percentage: newPerc,
-          timestamp: new Date().toISOString()
-        };
+      const newTemp = Math.max(22, Math.min(38, prev.temperature + tempChange));
+      const newVolt = Math.max(360, Math.min(395, prev.voltage + voltChange));
+      const newCurr = Math.max(10, Math.min(30, prev.current + currChange));
 
-        // Determine safety status based on temperature
-        if (newReading.temperature > 35) {
-          newReading.status = 'warning';
-          if (newReading.temperature > 40) {
-            newReading.status = 'critical';
-            setActiveAlert({
-              type: 'overheating',
-              severity: 'critical',
-              message: `Battery temperature is critically high at ${newReading.temperature.toFixed(1)}°C`,
-              value: newReading.temperature.toFixed(1),
-              threshold: 40
-            });
-          }
-        } else {
-          newReading.status = 'safe';
-        }
+      // Slowly drop charge level over time (e.g. 5% chance of dropping 1%)
+      const newPerc = Math.max(10, prev.percentage - (Math.random() > 0.95 ? 1 : 0));
 
-        // Only save to DB when values fluctuate, or every 60 seconds (12 ticks) to avoid spamming the backend
-        if (shouldFluctuate || tickCount % 12 === 0) {
-          base44.entities.BatteryReading.create({
-            battery_id: newReading.battery_id,
-            percentage: Math.round(newReading.percentage),
-            temperature: parseFloat(newReading.temperature.toFixed(2)),
-            voltage: parseFloat(newReading.voltage.toFixed(2)),
-            current: parseFloat(newReading.current.toFixed(2)),
-            health_score: newReading.health_score,
-            cell_balance: newReading.cell_balance,
-            efficiency: newReading.efficiency,
-            status: newReading.status,
-            timestamp: newReading.timestamp
-          }).then(() => {
-            queryClient.invalidateQueries({ queryKey: ['batteryReadings'] });
-          }).catch(err => console.error("Error creating reading:", err));
-        }
+      const newReading = {
+        ...prev,
+        temperature: newTemp,
+        voltage: newVolt,
+        current: newCurr,
+        percentage: newPerc,
+        timestamp: new Date().toISOString()
+      };
 
-        return newReading;
-      });
+      // Determine safety status based on temperature
+      if (newReading.temperature > 40) {
+        newReading.status = 'critical';
+        setActiveAlert({
+          type: 'overheating',
+          severity: 'critical',
+          message: `Battery temperature is critically high at ${newReading.temperature.toFixed(1)}°C`,
+          value: newReading.temperature.toFixed(1),
+          threshold: 40
+        });
+      } else if (newReading.temperature > 35) {
+        newReading.status = 'warning';
+      } else {
+        newReading.status = 'safe';
+      }
+
+      setLiveData(newReading);
+
+      // Only save to DB when values fluctuate, or every 60 seconds (12 ticks) to avoid spamming the backend
+      if (shouldFluctuate || tickCount % 12 === 0) {
+        base44.entities.BatteryReading.create({
+          battery_id: newReading.battery_id,
+          percentage: Math.round(newReading.percentage),
+          temperature: parseFloat(newReading.temperature.toFixed(2)),
+          voltage: parseFloat(newReading.voltage.toFixed(2)),
+          current: parseFloat(newReading.current.toFixed(2)),
+          health_score: newReading.health_score,
+          cell_balance: newReading.cell_balance,
+          efficiency: newReading.efficiency,
+          status: newReading.status,
+          timestamp: newReading.timestamp
+        }).then(() => {
+          queryClient.invalidateQueries({ queryKey: ['batteryReadings'] });
+        }).catch(err => console.error("Error creating reading:", err));
+      }
     }, 5000);
 
     return () => clearInterval(interval);
@@ -160,17 +154,17 @@ export default function Dashboard() {
   const unreadAlerts = alerts.filter(a => !a.is_read).length;
 
   const getStatus = () => {
-        if (liveData.temperature > 40 || liveData.voltage < 320 || liveData.voltage > 400) return 'critical';
-              if (liveData.temperature > 25 || liveData.voltage < 340 || liveData.voltage > 390 || liveData.cell_balance < 75) return 'warning';
-        return 'safe';
-      };
+    if (liveData.temperature > 40 || liveData.voltage < 320 || liveData.voltage > 400) return 'critical';
+    if (liveData.temperature > 25 || liveData.voltage < 340 || liveData.voltage > 390 || liveData.cell_balance < 75) return 'warning';
+    return 'safe';
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-gray-950 via-gray-900 to-gray-950 pb-24">
       <AlertPopup 
         alert={activeAlert} 
         onDismiss={() => setActiveAlert(null)}
-        soundEnabled={soundEnabled}
+        soundEnabled={true}
       />
       
       {/* Header */}

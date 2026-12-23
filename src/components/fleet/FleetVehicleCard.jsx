@@ -1,4 +1,3 @@
-import React from 'react';
 import { Thermometer, Zap, Activity, Clock } from 'lucide-react';
 
 const statusConfig = {

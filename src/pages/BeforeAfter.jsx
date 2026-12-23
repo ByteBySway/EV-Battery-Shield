@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, X, Check, Flame, ShieldCheck, AlertTriangle, Eye, EyeOff, Zap, TrendingUp } from 'lucide-react';
 import { Link } from 'react-router-dom';

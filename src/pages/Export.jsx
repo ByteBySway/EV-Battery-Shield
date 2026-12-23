@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
@@ -8,31 +8,34 @@ import { createPageUrl } from '@/utils';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { format, parseISO } from 'date-fns';
+import { format } from 'date-fns';
 
 export default function Export() {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
 
-  const { data: readings = [] } = useQuery({
+  const { data: rawReadings = [] } = useQuery({
     queryKey: ['batteryReadings'],
     queryFn: () => base44.entities.BatteryReading.list('-timestamp', 1000)
   });
+  const readings = Array.isArray(rawReadings) ? rawReadings : [];
 
-  const { data: alerts = [] } = useQuery({
+  const { data: rawAlerts = [] } = useQuery({
     queryKey: ['alerts'],
     queryFn: () => base44.entities.Alert.list('-created_date', 1000)
   });
+  const alerts = Array.isArray(rawAlerts) ? rawAlerts : [];
 
-  const { data: greenData = [] } = useQuery({
+  const { data: rawGreenData = [] } = useQuery({
     queryKey: ['greenEnergy'],
     queryFn: () => base44.entities.GreenEnergy.list('-date', 1000)
   });
+  const greenData = Array.isArray(rawGreenData) ? rawGreenData : [];
 
   const filterByDateRange = (data, dateField) => {
     if (!startDate && !endDate) return data;
-    
+
     return data.filter(item => {
       const itemDate = new Date(item[dateField]);
       const start = startDate ? new Date(startDate) : new Date(0);
@@ -41,12 +44,12 @@ export default function Export() {
     });
   };
 
-  const getSampleReadings = (forDateRange = false) => {
+  const getSampleReadings = () => {
     const sample = [];
     const start = startDate ? new Date(startDate) : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
     const end = endDate ? new Date(endDate) : new Date();
     end.setHours(23, 59, 59);
-    const diffDays = Math.max(1, Math.round((end - start) / (1000 * 60 * 60 * 24)));
+    const diffDays = Math.max(1, Math.round((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)));
     for (let i = 0; i <= diffDays; i++) {
       const d = new Date(start);
       d.setDate(d.getDate() + i);
@@ -113,25 +116,28 @@ export default function Export() {
     setIsGenerating(true);
 
     let filteredReadings = filterByDateRange(readings, 'timestamp');
-    if (filteredReadings.length === 0) filteredReadings = getSampleReadings(true);
+    if (filteredReadings.length === 0) filteredReadings = getSampleReadings();
     const filteredAlerts = filterByDateRange(alerts, 'created_date');
     const filteredGreen = filterByDateRange(greenData, 'date');
 
     // Calculate statistics
-    const avgTemp = (filteredReadings.reduce((sum, r) => sum + r.temperature, 0) / filteredReadings.length).toFixed(2);
-    const avgVoltage = (filteredReadings.reduce((sum, r) => sum + r.voltage, 0) / filteredReadings.length).toFixed(2);
-    const avgHealth = (filteredReadings.reduce((sum, r) => sum + (r.health_score || 0), 0) / filteredReadings.length).toFixed(2);
+    const avgTempNum = filteredReadings.reduce((sum, r) => sum + r.temperature, 0) / filteredReadings.length;
+    const avgVoltageNum = filteredReadings.reduce((sum, r) => sum + r.voltage, 0) / filteredReadings.length;
+    const avgHealthNum = filteredReadings.reduce((sum, r) => sum + (r.health_score || 0), 0) / filteredReadings.length;
+    const avgTemp = avgTempNum.toFixed(2);
+    const avgVoltage = avgVoltageNum.toFixed(2);
+    const avgHealth = avgHealthNum.toFixed(2);
     const avgEfficiency = (filteredReadings.reduce((sum, r) => sum + (r.efficiency || 0), 0) / filteredReadings.length).toFixed(2);
-    
+
     const maxTemp = Math.max(...filteredReadings.map(r => r.temperature)).toFixed(2);
     const minTemp = Math.min(...filteredReadings.map(r => r.temperature)).toFixed(2);
-    
+
     const criticalAlerts = filteredAlerts.filter(a => a.severity === 'critical').length;
     const warningAlerts = filteredAlerts.filter(a => a.severity === 'warning').length;
-    
+
     const totalEnergySaved = filteredGreen.reduce((sum, g) => sum + (g.energy_saved_kwh || 0), 0).toFixed(2);
     const totalCO2Reduced = filteredGreen.reduce((sum, g) => sum + (g.co2_reduced_kg || 0), 0).toFixed(2);
-    
+
     const safeReadings = filteredReadings.filter(r => r.status === 'safe').length;
     const warningReadings = filteredReadings.filter(r => r.status === 'warning').length;
     const criticalReadings = filteredReadings.filter(r => r.status === 'critical').length;
@@ -181,10 +187,10 @@ Equivalent Trees Planted: ${(filteredGreen.reduce((sum, g) => sum + (g.trees_equ
 Average Eco Score: ${(filteredGreen.reduce((sum, g) => sum + (g.eco_score || 0), 0) / (filteredGreen.length || 1)).toFixed(1)}%
 
 --- RECOMMENDATIONS ---
-${avgTemp > 30 ? '⚠ Average temperature is elevated. Consider improving cooling or reducing ambient temperature exposure.' : '✓ Temperature levels are healthy.'}
-${avgHealth < 80 ? '⚠ Battery health is declining. Schedule maintenance check.' : '✓ Battery health is good.'}
+${avgTempNum > 30 ? '⚠ Average temperature is elevated. Consider improving cooling or reducing ambient temperature exposure.' : '✓ Temperature levels are healthy.'}
+${avgHealthNum < 80 ? '⚠ Battery health is declining. Schedule maintenance check.' : '✓ Battery health is good.'}
 ${criticalAlerts > 0 ? `⚠ ${criticalAlerts} critical alert(s) detected. Review immediately.` : '✓ No critical safety issues detected.'}
-${avgVoltage > 390 ? '⚠ Voltage running high. Monitor charging practices to prevent overcharge.' : '✓ Voltage levels are optimal.'}
+${avgVoltageNum > 390 ? '⚠ Voltage running high. Monitor charging practices to prevent overcharge.' : '✓ Voltage levels are optimal.'}
 
 --- END OF REPORT ---
 Generated by EV Battery Shield

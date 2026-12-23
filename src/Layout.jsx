@@ -1,11 +1,9 @@
-import React from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { Home, Bell, BarChart2, Settings, MessageCircle, Phone } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 export default function Layout({ children, currentPageName }) {
-  const location = useLocation();
   
   const navItems = [
     { name: 'Dashboard', icon: Home, label: 'Home' },
