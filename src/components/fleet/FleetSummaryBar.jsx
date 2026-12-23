@@ -1,11 +1,15 @@
 import { CheckCircle, AlertTriangle, XCircle, Car } from 'lucide-react';
 
-export default function FleetSummaryBar({ vehicles }) {
+export default function FleetSummaryBar({ vehicles = [] }) {
   const safe = vehicles.filter(v => v.status === 'safe').length;
   const warning = vehicles.filter(v => v.status === 'warning').length;
   const critical = vehicles.filter(v => v.status === 'critical').length;
-  const avgHealth = Math.round(vehicles.reduce((sum, v) => sum + v.health_score, 0) / vehicles.length);
-  const avgCharge = Math.round(vehicles.reduce((sum, v) => sum + v.percentage, 0) / vehicles.length);
+  const avgHealth = vehicles.length > 0
+    ? Math.round(vehicles.reduce((sum, v) => sum + (v.health_score || 0), 0) / vehicles.length)
+    : 0;
+  const avgCharge = vehicles.length > 0
+    ? Math.round(vehicles.reduce((sum, v) => sum + (v.percentage || 0), 0) / vehicles.length)
+    : 0;
 
   return (
     <div className="bg-gray-900 rounded-xl border border-gray-700/50 p-4 space-y-3">

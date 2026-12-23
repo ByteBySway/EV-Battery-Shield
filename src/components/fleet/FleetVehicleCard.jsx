@@ -7,7 +7,7 @@ const statusConfig = {
 };
 
 export default function FleetVehicleCard({ vehicle }) {
-  const cfg = statusConfig[vehicle.status];
+  const cfg = statusConfig[vehicle.status] || statusConfig.safe;
 
   return (
     <div className={`rounded-xl p-4 border ${cfg.bg} bg-gray-900/80`}>

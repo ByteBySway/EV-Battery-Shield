@@ -28,9 +28,9 @@ export default function Alerts() {
 
   const markAllRead = async () => {
     const unread = alerts.filter(a => !a.is_read);
-    for (const alert of unread) {
-      await base44.entities.Alert.update(alert.id, { is_read: true });
-    }
+    await Promise.all(
+      unread.map(alert => base44.entities.Alert.update(alert.id, { is_read: true }))
+    );
     queryClient.invalidateQueries({ queryKey: ['alerts'] });
   };
 
@@ -89,6 +89,12 @@ export default function Alerts() {
               className="flex-1 data-[state=active]:bg-gray-700 data-[state=active]:text-white text-gray-400"
             >
               Unread
+            </TabsTrigger>
+            <TabsTrigger 
+              value="warning" 
+              className="flex-1 data-[state=active]:bg-amber-600 data-[state=active]:text-white text-gray-400"
+            >
+              Warning
             </TabsTrigger>
             <TabsTrigger 
               value="critical" 

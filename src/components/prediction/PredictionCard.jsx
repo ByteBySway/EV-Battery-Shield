@@ -44,8 +44,18 @@ export default function PredictionCard({ predictions }) {
           >
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-2">
-                {pred.trend === 'up' && <TrendingUp className="w-4 h-4 text-red-400" />}
-                {pred.trend === 'down' && <TrendingDown className="w-4 h-4 text-emerald-400" />}
+                {pred.trend === 'up' && (
+                  <TrendingUp className={`w-4 h-4 ${
+                    pred.risk === 'high' ? 'text-red-400' :
+                    pred.risk === 'medium' ? 'text-amber-400' : 'text-emerald-400'
+                  }`} />
+                )}
+                {pred.trend === 'down' && (
+                  <TrendingDown className={`w-4 h-4 ${
+                    pred.risk === 'high' ? 'text-red-400' :
+                    pred.risk === 'medium' ? 'text-amber-400' : 'text-emerald-400'
+                  }`} />
+                )}
                 {pred.trend === 'stable' && <Minus className="w-4 h-4 text-gray-400" />}
                 <span className="text-sm text-gray-300 capitalize">{pred.metric}</span>
               </div>

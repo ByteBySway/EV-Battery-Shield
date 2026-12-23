@@ -37,6 +37,23 @@ export default function Dashboard() {
   const liveDataRef = useRef(liveData);
   liveDataRef.current = liveData;
 
+  // Fetch saved battery settings
+  const { data: rawSettings = [] } = useQuery({
+    queryKey: ['batterySettings'],
+    queryFn: () => base44.entities.BatterySettings.list()
+  });
+  const settings = Array.isArray(rawSettings) && rawSettings[0] ? rawSettings[0] : {};
+  const tempWarn = Number.isFinite(settings.temp_warning_threshold) ? settings.temp_warning_threshold : 35;
+  const tempCrit = Number.isFinite(settings.temp_critical_threshold) ? settings.temp_critical_threshold : 45;
+  const voltMin = Number.isFinite(settings.voltage_min_threshold) ? settings.voltage_min_threshold : 340;
+  const voltMax = Number.isFinite(settings.voltage_max_threshold) ? settings.voltage_max_threshold : 400;
+  const tempUnit = settings.unit_temperature === 'fahrenheit' ? 'fahrenheit' : 'celsius';
+  const soundEnabled = settings.sound_alerts_enabled !== false;
+  const batteryId = settings.battery_id || 'EV-001';
+  const displayTemp = tempUnit === 'fahrenheit' ? (liveData.temperature * 9) / 5 + 32 : liveData.temperature;
+  const tempUnitLabel = tempUnit === 'fahrenheit' ? '°F' : '°C';
+  const tempMaxGauge = tempUnit === 'fahrenheit' ? 176 : 80;
+
   // Fetch alerts
   const { data: rawAlerts = [] } = useQuery({
     queryKey: ['alerts'],
@@ -75,6 +92,7 @@ export default function Dashboard() {
 
       const newReading = {
         ...prev,
+        battery_id: batteryId,
         temperature: newTemp,
         voltage: newVolt,
         current: newCurr,
@@ -82,17 +100,19 @@ export default function Dashboard() {
         timestamp: new Date().toISOString()
       };
 
-      // Determine safety status based on temperature
-      if (newReading.temperature > 40) {
+      // Determine safety status consistently using active thresholds
+      if (newReading.temperature > tempCrit || newReading.voltage < voltMin - 20 || newReading.voltage > voltMax) {
         newReading.status = 'critical';
         setActiveAlert({
-          type: 'overheating',
+          type: newReading.temperature > tempCrit ? 'overheating' : 'overcharging',
           severity: 'critical',
-          message: `Battery temperature is critically high at ${newReading.temperature.toFixed(1)}°C`,
-          value: newReading.temperature.toFixed(1),
-          threshold: 40
+          message: newReading.temperature > tempCrit
+            ? `Battery temperature is critically high at ${newReading.temperature.toFixed(1)}°C`
+            : `Battery voltage is outside safe limits at ${newReading.voltage.toFixed(1)}V`,
+          value: (newReading.temperature > tempCrit ? newReading.temperature : newReading.voltage).toFixed(1),
+          threshold: newReading.temperature > tempCrit ? tempCrit : voltMax
         });
-      } else if (newReading.temperature > 35) {
+      } else if (newReading.temperature > tempWarn || newReading.voltage < voltMin || newReading.voltage > voltMax - 10) {
         newReading.status = 'warning';
       } else {
         newReading.status = 'safe';
@@ -120,25 +140,25 @@ export default function Dashboard() {
     }, 5000);
 
     return () => clearInterval(interval);
-  }, [queryClient]);
+  }, [queryClient, batteryId, tempWarn, tempCrit, voltMin, voltMax]);
 
   // Generate predictions based on current data
   const predictions = [
     {
       metric: 'Temperature',
-      trend: liveData.temperature > 40 ? 'up' : 'stable',
-      risk: liveData.temperature > 45 ? 'high' : liveData.temperature > 40 ? 'medium' : 'low',
-      message: liveData.temperature > 40 
-        ? 'Temperature trending upward. Consider reducing charge rate.' 
+      trend: liveData.temperature > tempWarn ? 'up' : 'stable',
+      risk: liveData.temperature > tempCrit ? 'high' : liveData.temperature > tempWarn ? 'medium' : 'low',
+      message: liveData.temperature > tempWarn
+        ? 'Temperature trending upward. Consider reducing charge rate.'
         : 'Temperature within optimal range.',
-      timeframe: liveData.temperature > 40 ? 'Next 30 minutes' : null
+      timeframe: liveData.temperature > tempWarn ? 'Next 30 minutes' : null
     },
     {
       metric: 'Cell Balance',
       trend: liveData.cell_balance < 85 ? 'down' : 'stable',
       risk: liveData.cell_balance < 75 ? 'high' : liveData.cell_balance < 85 ? 'medium' : 'low',
-      message: liveData.cell_balance < 85 
-        ? 'Cell imbalance detected. Balancing recommended.' 
+      message: liveData.cell_balance < 85
+        ? 'Cell imbalance detected. Balancing recommended.'
         : 'Cells are well balanced.',
       timeframe: liveData.cell_balance < 85 ? 'Within 2 hours' : null
     },
@@ -154,8 +174,8 @@ export default function Dashboard() {
   const unreadAlerts = alerts.filter(a => !a.is_read).length;
 
   const getStatus = () => {
-    if (liveData.temperature > 40 || liveData.voltage < 320 || liveData.voltage > 400) return 'critical';
-    if (liveData.temperature > 25 || liveData.voltage < 340 || liveData.voltage > 390 || liveData.cell_balance < 75) return 'warning';
+    if (liveData.temperature > tempCrit || liveData.voltage < voltMin - 20 || liveData.voltage > voltMax) return 'critical';
+    if (liveData.temperature > tempWarn || liveData.voltage < voltMin || liveData.voltage > voltMax - 10 || liveData.cell_balance < 75) return 'warning';
     return 'safe';
   };
 
@@ -164,7 +184,7 @@ export default function Dashboard() {
       <AlertPopup 
         alert={activeAlert} 
         onDismiss={() => setActiveAlert(null)}
-        soundEnabled={true}
+        soundEnabled={soundEnabled}
       />
       
       {/* Header */}
@@ -233,11 +253,11 @@ export default function Dashboard() {
             <div className="flex items-center justify-between p-3 rounded-lg bg-gray-800/50">
               <span className="text-gray-400 text-sm">Thermal Status</span>
               <span className={`font-semibold text-sm ${
-                liveData.temperature <= 25 ? 'text-green-400' : 
-                liveData.temperature <= 40 ? 'text-yellow-400' : 'text-red-400'
+                liveData.temperature <= tempWarn ? 'text-green-400' : 
+                liveData.temperature <= tempCrit ? 'text-yellow-400' : 'text-red-400'
               }`}>
-                {liveData.temperature <= 25 ? '✓ Normal' : 
-                 liveData.temperature <= 40 ? '⚠ Elevated' : '🚨 Overheating'}
+                {liveData.temperature <= tempWarn ? '✓ Normal' : 
+                 liveData.temperature <= tempCrit ? '⚠ Elevated' : '🚨 Overheating'}
               </span>
             </div>
 
@@ -245,17 +265,18 @@ export default function Dashboard() {
             <div className="flex items-center justify-between p-3 rounded-lg bg-gray-800/50">
               <span className="text-gray-400 text-sm">Charging Status</span>
               <span className={`font-semibold text-sm ${
-                liveData.voltage <= 390 ? 'text-green-400' : 
-                liveData.voltage <= 400 ? 'text-yellow-400' : 'text-red-400'
+                liveData.voltage >= voltMin && liveData.voltage <= voltMax - 10 ? 'text-green-400' : 
+                liveData.voltage <= voltMax ? 'text-yellow-400' : 'text-red-400'
               }`}>
-                {liveData.voltage <= 390 ? '✓ Normal' : 
-                 liveData.voltage <= 400 ? '⚠ High Voltage' : '🚨 Overcharge Risk'}
+                {liveData.voltage >= voltMin && liveData.voltage <= voltMax - 10 ? '✓ Normal' : 
+                 liveData.voltage < voltMin ? '⚠ Low Voltage' :
+                 liveData.voltage <= voltMax ? '⚠ High Voltage' : '🚨 Overcharge Risk'}
               </span>
             </div>
           </div>
 
           {/* Critical Warning Message */}
-          {(liveData.temperature > 40 || liveData.voltage > 400) && (
+          {(liveData.temperature > tempCrit || liveData.voltage > voltMax) && (
             <motion.div
               initial={{ scale: 0.9 }}
               animate={{ scale: 1 }}
@@ -263,9 +284,9 @@ export default function Dashboard() {
             >
               <p className="text-red-400 text-sm font-medium mb-1">⚠️ SAFETY WARNING</p>
               <p className="text-red-300 text-xs">
-                {liveData.temperature > 40 && liveData.voltage > 400 
+                {liveData.temperature > tempCrit && liveData.voltage > voltMax
                   ? "Critical conditions detected! Stop charging immediately to prevent thermal runaway."
-                  : liveData.temperature > 40 
+                  : liveData.temperature > tempCrit
                   ? "High temperature detected. Reduce charge rate and ensure proper cooling."
                   : "Overcharge risk detected. Disconnect charger immediately to prevent battery damage."}
               </p>
@@ -286,12 +307,12 @@ export default function Dashboard() {
           {/* Gauges Row */}
           <div className="flex justify-around mt-4">
             <AnimatedGauge 
-              value={liveData.temperature} 
-              maxValue={80} 
+              value={displayTemp} 
+              maxValue={tempMaxGauge} 
               size={80}
               label="Temp"
-              unit="°C"
-              status={liveData.temperature > 40 ? 'critical' : liveData.temperature > 25 ? 'warning' : 'safe'}
+              unit={tempUnitLabel}
+              status={liveData.temperature > tempCrit ? 'critical' : liveData.temperature > tempWarn ? 'warning' : 'safe'}
             />
             <AnimatedGauge 
               value={liveData.voltage} 
@@ -299,7 +320,7 @@ export default function Dashboard() {
               size={80}
               label="Voltage"
               unit="V"
-              status={liveData.voltage < 320 || liveData.voltage > 400 ? 'critical' : liveData.voltage < 340 || liveData.voltage > 390 ? 'warning' : 'safe'}
+              status={liveData.voltage < voltMin - 20 || liveData.voltage > voltMax ? 'critical' : liveData.voltage < voltMin || liveData.voltage > voltMax - 10 ? 'warning' : 'safe'}
             />
             <AnimatedGauge 
               value={liveData.current} 
@@ -313,7 +334,7 @@ export default function Dashboard() {
         </motion.div>
 
         {/* Quick Stats */}
-        <QuickStats data={liveData} />
+        <QuickStats data={liveData} tempUnit={tempUnit} />
 
         {/* Health Score */}
         <HealthScoreCard 

@@ -277,17 +277,67 @@ Remember: The user trusts you to help them understand and care for their battery
         const latest = readings[0] || {};
         const eco = greenData[0] || {};
         const activeCount = alerts.filter(a => !a.is_resolved).length;
-        replyText = [
-          `Here is a live summary based on your current battery metrics:`,
-          `- **Charge:** ${latest.percentage ?? 95}%`,
-          `- **Temperature:** ${typeof latest.temperature === 'number' ? latest.temperature.toFixed(1) : '24.5'}°C`,
-          `- **Voltage:** ${typeof latest.voltage === 'number' ? latest.voltage.toFixed(1) : '380.0'}V`,
-          `- **Health Score:** ${latest.health_score ?? 92}/100`,
-          `- **Active Alerts:** ${activeCount}`,
-          `- **Eco Score:** ${eco.eco_score ?? 87}/100`,
-          '',
-          `**Quick Safety Tips:** Keep charge levels between **20%–80%** for daily use, avoid fast charging in extreme heat (>35°C), and stop charging immediately if temperature exceeds **40°C** or voltage exceeds **400V**.`
-        ].join('\n');
+        const charge = latest.percentage ?? 95;
+        const temp = typeof latest.temperature === 'number' ? latest.temperature : 24.5;
+        const volt = typeof latest.voltage === 'number' ? latest.voltage : 380.0;
+        const curr = typeof latest.current === 'number' ? latest.current : 18.2;
+        const health = latest.health_score ?? 92;
+        const balance = latest.cell_balance ?? 94;
+        const efficiency = latest.efficiency ?? 91;
+        const q = text.toLowerCase();
+
+        if (q.includes('thermal runaway') || q.includes('fire') || q.includes('risk')) {
+          const riskLevel = temp > 40 || volt > 400 ? '**High Risk 🚨**' : temp > 35 || volt > 390 ? '**Moderate Risk ⚠️**' : '**Low Risk ✅**';
+          replyText = [
+            `**Thermal Runaway** is an uncontrollable self-heating chain reaction inside lithium-ion cells triggered by overheating, overcharging, or internal short circuits.`,
+            '',
+            `**Your Current Risk Level:** ${riskLevel}`,
+            `- **Temperature:** ${temp.toFixed(1)}°C (safe below 35°C, critical above 45°C)`,
+            `- **Voltage:** ${volt.toFixed(1)}V (safe 340–390V, critical above 400V)`,
+            `- **Active Alerts:** ${activeCount}`,
+            '',
+            `If you ever notice smoke, rapid heat rise, or a chemical/burning smell, **stop charging immediately**, move away from the vehicle, and contact emergency services from the **Helplines** tab.`
+          ].join('\n');
+        } else if (q.includes('lifespan') || q.includes('eco') || q.includes('green') || q.includes('maximize')) {
+          replyText = [
+            `**Eco & Lifespan Insights** (Eco Score: **${eco.eco_score ?? 87}/100**)`,
+            `- **Energy Saved:** ${(eco.energy_saved_kwh ?? 234.5).toFixed(1)} kWh • **CO₂ Reduced:** ${(eco.co2_reduced_kg ?? 89.2).toFixed(1)} kg`,
+            `- **Current Health Score:** ${health}/100 • **Efficiency:** ${efficiency}%`,
+            '',
+            `**Best Ways to Extend Battery Life:**`,
+            `- Keep daily charge between **20% and 80%** instead of constantly charging to 100%.`,
+            `- Charge during off-peak hours (**${eco.optimal_charge_start || '11:00 PM'} – ${eco.optimal_charge_end || '6:00 AM'}**) for cooler ambient temps and cleaner energy.`,
+            `- Limit DC fast charging to long trips; prefer Level 2 AC charging day-to-day.`
+          ].join('\n');
+        } else if (q.includes('charging') || q.includes('habit')) {
+          replyText = [
+            `**Recommended Charging Habits** (Current Charge: **${charge}%**, Voltage: **${volt.toFixed(1)}V**)`,
+            `- **Daily target:** Stop at **80%** to reduce cathode stress and slow degradation.`,
+            `- **Avoid deep discharge:** Plug in before dropping below **20%** whenever possible.`,
+            `- **Temperature awareness:** Avoid fast charging above **35°C** or in direct summer sunlight.`,
+            `- **Use your optimal window:** ${eco.optimal_charge_start || '11:00 PM'} – ${eco.optimal_charge_end || '6:00 AM'} for lower grid load and cooler battery temperatures.`
+          ].join('\n');
+        } else if (q.includes('trend') || q.includes('predict') || q.includes('history')) {
+          replyText = [
+            `**Current Trend & Prediction Summary** (${readings.length} recent reading${readings.length === 1 ? '' : 's'} tracked)`,
+            `- **Thermal Trend:** ${temp > 35 ? 'Elevated — watch closely over the next 30 min' : 'Stable within safe operating range'} (${temp.toFixed(1)}°C)`,
+            `- **Cell Balance:** ${balance}% (${balance >= 85 ? 'Healthy alignment' : 'Imbalance detected — balancing recommended'})`,
+            `- **Voltage Stability:** ${volt.toFixed(1)}V • **Current Draw:** ${curr.toFixed(1)}A`,
+            '',
+            `Open the **Trends** tab to inspect hourly, weekly, monthly, and 6-month charts.`
+          ].join('\n');
+        } else {
+          replyText = [
+            `**Live Battery Health Analysis**`,
+            `- **Charge:** ${charge}% • **Current:** ${curr.toFixed(1)}A`,
+            `- **Temperature:** ${temp.toFixed(1)}°C (${temp > 40 ? 'Critical' : temp > 35 ? 'Elevated' : 'Optimal'})`,
+            `- **Voltage:** ${volt.toFixed(1)}V (${volt < 340 || volt > 400 ? 'Check immediately' : 'Healthy'})`,
+            `- **Health Score:** ${health}/100 • **Cell Balance:** ${balance}% • **Efficiency:** ${efficiency}%`,
+            `- **Active Alerts:** ${activeCount} • **Eco Score:** ${eco.eco_score ?? 87}/100`,
+            '',
+            `**Actionable Tip:** Keep daily charging between **20%–80%** and stop charging immediately if temperature exceeds **45°C** or voltage exceeds **400V**.`
+          ].join('\n');
+        }
       }
     }
 

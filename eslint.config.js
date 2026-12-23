@@ -9,7 +9,13 @@ export default [
     files: [
       "src/components/**/*.{js,mjs,cjs,jsx}",
       "src/pages/**/*.{js,mjs,cjs,jsx}",
+      "src/lib/**/*.{js,mjs,cjs,jsx}",
+      "src/api/**/*.{js,mjs,cjs,jsx}",
+      "src/hooks/**/*.{js,mjs,cjs,jsx}",
+      "src/App.jsx",
+      "src/main.jsx",
       "src/Layout.jsx",
+      "src/pages.config.js",
     ],
     ...pluginJs.configs.recommended,
     ...pluginReact.configs.flat.recommended,

@@ -9,6 +9,7 @@ export default function BatteryVisual({ percentage, status }) {
     }
   };
 
+  const safePct = Math.max(0, Math.min(Number.isFinite(percentage) ? percentage : 0, 100));
   const colors = getColor();
 
   return (
@@ -43,8 +44,8 @@ export default function BatteryVisual({ percentage, status }) {
           fill={colors.main}
           initial={{ height: 0, y: 264 }}
           animate={{ 
-            height: (percentage / 100) * 236,
-            y: 28 + (236 - (percentage / 100) * 236)
+            height: (safePct / 100) * 236,
+            y: 28 + (236 - (safePct / 100) * 236)
           }}
           transition={{ duration: 1.5, ease: "easeOut" }}
           style={{
@@ -53,14 +54,14 @@ export default function BatteryVisual({ percentage, status }) {
         />
         
         {/* Animated charging waves */}
-        {percentage < 100 && (
+        {safePct < 100 && (
           <motion.g
             animate={{ opacity: [0.3, 0.7, 0.3] }}
             transition={{ duration: 2, repeat: Infinity }}
           >
             <rect 
               x="32" 
-              y={28 + (236 - (percentage / 100) * 236) - 4}
+              y={28 + (236 - (safePct / 100) * 236) - 4}
               width="96" 
               height="4" 
               fill="white"
@@ -103,9 +104,9 @@ export default function BatteryVisual({ percentage, status }) {
             className="text-5xl font-bold text-white leading-none"
             style={{ textShadow: `0 0 30px ${colors.glow}, 0 2px 10px rgba(0,0,0,0.5)` }}
           >
-            {percentage}%
+            {Math.round(safePct)}%
           </span>
-          {percentage < 100 && (
+          {safePct < 100 && (
             <motion.span
               animate={{ opacity: [0.5, 1, 0.5] }}
               transition={{ duration: 2, repeat: Infinity }}

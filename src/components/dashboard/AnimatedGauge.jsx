@@ -9,9 +9,11 @@ export default function AnimatedGauge({
   unit,
   status = 'safe'
 }) {
+  const safeValue = Number.isFinite(value) ? value : 0;
+  const safeMax = Number.isFinite(maxValue) && maxValue > 0 ? maxValue : 100;
   const radius = (size - strokeWidth) / 2;
   const circumference = radius * 2 * Math.PI;
-  const percentage = Math.min((value / maxValue) * 100, 100);
+  const percentage = Math.max(0, Math.min((safeValue / safeMax) * 100, 100));
   const strokeDashoffset = circumference - (percentage / 100) * circumference;
 
   const getStatusColor = () => {
@@ -67,7 +69,7 @@ export default function AnimatedGauge({
           animate={{ opacity: 1, scale: 1 }}
           transition={{ delay: 0.5 }}
         >
-          {value.toFixed(unit === '°C' || unit === 'V' ? 1 : 0)}
+          {safeValue.toFixed(unit === '°C' || unit === '°F' || unit === 'V' ? 1 : 0)}
         </motion.span>
         <span className="text-xs text-gray-400">{unit}</span>
       </div>
