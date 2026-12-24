@@ -51,7 +51,7 @@ export default function Alerts() {
         <div className="px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Link to={createPageUrl('Dashboard')}>
-              <Button variant="ghost" size="icon" className="text-gray-400 hover:text-white">
+              <Button variant="ghost" size="icon" aria-label="Back to dashboard" className="text-gray-400 hover:text-white">
                 <ArrowLeft className="w-5 h-5" />
               </Button>
             </Link>

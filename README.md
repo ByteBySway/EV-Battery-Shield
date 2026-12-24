@@ -1,11 +1,11 @@
 <p align="center">
-  <a href="https://github.com/ByteBySway/ev-battery-shield">
+  <a href="https://github.com/ByteBySway/EV-Battery-Shield">
     <img src="src/assets/ev_battery_shield_custom_banner.jpg" width="100%" alt="EV Battery Shield Banner" />
   </a>
 </p>
 
 <p align="center">
-  <strong>Intelligent Real-time Thermal Telemetry & Thermal Runaway Mitigation for Electric Vehicles.</strong>
+  <strong>Intelligent Real-time Thermal Telemetry &amp; Thermal Runaway Mitigation for Electric Vehicles.</strong>
 </p>
 
 <p align="center">
@@ -18,73 +18,80 @@
 </p>
 
 <p align="center">
-  EV Battery Shield is a real-time thermal management and predictive diagnostic portal designed to prevent thermal runaway incidents in electric vehicle fleets. It fuses dynamic sensor streams (temperature, cell balance, current) with AI-powered diagnostic recommendations and interactive safety controls.
+  EV Battery Shield is a real-time thermal monitoring and predictive diagnostic web app designed to help prevent thermal runaway incidents in electric vehicles. It combines live sensor simulation (temperature, voltage, current, charge level), configurable safety thresholds, fleet tracking, interactive trend charts, CSV/report exports, and a built-in battery assistant.
 </p>
 
 ---
 
-## 📌 Core Pipeline & Telemetry Architecture
+## Core Pipeline &amp; Telemetry Architecture
 
 ```mermaid
 flowchart TD
-  Sensors[🔋 EV Battery Sensors] -->|Temp, Volt, Cell Balance| Stream[⚡ Real-time Telemetry Stream]
-  Stream --> Dashboard[📊 Live Dashboard HUD]
-  Stream --> Trend[📈 Trend & Predictive Diagnostic Layer]
-  
-  Dashboard --> Alert[🚨 Automated Threshold Alerts]
-  Trend --> AI[💬 Diagnostic AI Support Assistant]
-  
-  Alert & AI --> Control[🛡️ Thermal Runaway Shield Controls]
+  Sensors["EV Battery Sensors"] -->|"Temp, Volt, Cell Balance"| Stream["Real-time Telemetry Stream"]
+  Stream --> Dashboard["Live Dashboard HUD"]
+  Stream --> Trend["Trends &amp; Predictive Layer"]
+
+  Dashboard --> Alert["Configurable Threshold Alerts"]
+  Trend --> AI["Battery Assistant Chat"]
+
+  Alert --> Control["Safety &amp; Emergency Controls"]
+  AI --> Control
 ```
 
-* **Telemetry Engine**: Dynamic sensor simulation (volts, current, temperature alerts)
-* **Design & Styling**: Tailwind CSS, Framer Motion, Radix UI primitives, Lucide Icons
-* **Data Integration**: Base44 SDK integration for cloud entity storage and state tracking
-* **Interactive Layer**: Recharts graphs, Three.js 3D renderings, and real-time battery status gauges
+* **Telemetry Engine**: Smooth real-time simulation with user-configurable warning/critical thresholds (°C/°F, min/max voltage, sound alerts)
+* **Frontend &amp; Styling**: React 18, Vite 6, Tailwind CSS, Framer Motion, Radix UI primitives, Lucide Icons, Recharts
+* **Data Layer**: Works out of the box in standalone mode using `localStorage` persistence; automatically connects to Base44 when environment variables are provided
+* **Performance &amp; Reliability**: Route-level code splitting (`React.lazy` + `Suspense`), vendor chunking, React `ErrorBoundary`, and Vercel security/cache headers
 
 ---
 
-## 🚀 Key Functional Modules
+## Key Functional Modules
 
-| Portal Page | Purpose & Scope | Highlights |
+| Portal Page | Purpose &amp; Scope | Highlights |
 | :--- | :--- | :--- |
-| **📊 Dashboard** | Telemetry HUD & Status | Real-time gauge metrics, live temperature tracking, quick stats, active alarm pops |
-| **🔄 Before/After** | Shield Safety Impact | Interactive visual comparison demonstrating the physical and thermal benefits of the shield |
-| **📈 Graphs** | Historic Telemetry Charts | Recharts-based timelines for thermal status, voltage, current, and cell balance cycles |
-| **💬 AI Diagnostics** | Chatbot Advisor | Interactive AI helper to interrogate battery anomalies and suggest immediate safety steps |
-| **🏥 Safety Info** | Emergency Runaway Guides | Thermal runaway recovery checklist, fire prevention rules, and manual shutdown guides |
-| **🔋 Fleet** | Fleet Vehicle List | Overview tracker showing status, mileage, and battery health score for the entire fleet |
-| **🌱 Green Energy** | Environmental Impact | Track charging optimizer curves, CO2 emissions prevented, and battery life extensions |
+| **Dashboard** | Telemetry HUD &amp; Status | Live gauges, battery visual, quick stats, safety warnings synced with Settings |
+| **Alerts** | Alert Management | Filter by All, Unread, Warning, Critical, Resolved; mark read/resolved |
+| **Trends (Graphs)** | Historic Telemetry Charts | Recharts timelines for temperature, voltage, current, and charge level |
+| **AI Chat** | Battery Assistant | Data-aware guidance for thermal runaway, charging habits, lifespan, and trends |
+| **Fleet** | Fleet Overview | Status summary and per-vehicle health cards with status filtering |
+| **Export / Data Export** | Reporting | Date-range CSV export and summary safety report downloads |
+| **Green Energy** | Environmental Impact | Eco score, energy saved, CO₂ reduced, and optimal charging window |
+| **Safety Info &amp; Case Studies** | Education | Thermal runaway science, real-world fire incidents, and emergency helplines |
+| **Before / After** | Awareness Comparison | Interactive view comparing monitored vs. unmonitored EV batteries |
+| **Settings** | Preferences | Vehicle info, notification/sound toggles, validated temp/voltage thresholds, °C/°F unit |
 
 ---
 
-## 🛠️ Local Installation & Setup
+## Local Installation &amp; Setup
 
 ### Prerequisites
-Ensure Node.js (version 20+) is installed on your system.
+Node.js 20+ and npm.
 
-### 1. Project Setup
-Clone the repository and install packages:
+### 1. Clone &amp; Install
 ```bash
-git clone https://github.com/ByteBySway/ev-battery-shield.git
-cd ev-battery-shield
+git clone https://github.com/ByteBySway/EV-Battery-Shield.git
+cd EV-Battery-Shield
 npm install
 ```
 
-### 2. Run the Development Server
-Start the local Vite dev server:
-```bash
-npm run dev
-```
-Open your browser and navigate to `http://localhost:5173`.
+### 2. Optional Backend Configuration
+The app runs cleanly out of the box in standalone mode (`localStorage` persistence) with **no environment variables required**.
 
-### 3. Build for Production
-Create the optimized production build:
+To connect to a live Base44 backend, add these environment variables locally or in Vercel:
+```env
+VITE_BASE44_APP_ID=your_app_id
+VITE_BASE44_BACKEND_URL=https://your-backend-url
+```
+
+### 3. Develop, Lint, Typecheck &amp; Build
 ```bash
-npm run build
+npm run dev        # Start local dev server (http://localhost:5173)
+npm run lint       # Run ESLint across src/
+npm run typecheck  # Run tsc check via jsconfig.json
+npm run build      # Create optimized production build in dist/
 ```
 
 ---
 
-## ⚖️ License & Disclaimers
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+## License
+This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.

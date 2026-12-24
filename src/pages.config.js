@@ -1,68 +1,25 @@
 /**
  * pages.config.js - Page routing configuration
- * 
- * This file is AUTO-GENERATED. Do not add imports or modify PAGES manually.
- * Pages are auto-registered when you create files in the ./pages/ folder.
- * 
- * THE ONLY EDITABLE VALUE: mainPage
- * This controls which page is the landing page (shown when users visit the app).
- * 
- * Example file structure:
- * 
- *   import HomePage from './pages/HomePage';
- *   import Dashboard from './pages/Dashboard';
- *   import Settings from './pages/Settings';
- *   
- *   export const PAGES = {
- *       "HomePage": HomePage,
- *       "Dashboard": Dashboard,
- *       "Settings": Settings,
- *   }
- *   
- *   export const pagesConfig = {
- *       mainPage: "HomePage",
- *       Pages: PAGES,
- *   };
- * 
- * Example with Layout (wraps all pages):
  *
- *   import Home from './pages/Home';
- *   import Settings from './pages/Settings';
- *   import __Layout from './Layout.jsx';
- *
- *   export const PAGES = {
- *       "Home": Home,
- *       "Settings": Settings,
- *   }
- *
- *   export const pagesConfig = {
- *       mainPage: "Home",
- *       Pages: PAGES,
- *       Layout: __Layout,
- *   };
- *
- * To change the main page from HomePage to Dashboard, use find_replace:
- *   Old: mainPage: "HomePage",
- *   New: mainPage: "Dashboard",
- *
- * The mainPage value must match a key in the PAGES object exactly.
+ * Pages are lazy-loaded per route for faster initial page load.
  */
-import Alerts from './pages/Alerts';
-import BeforeAfter from './pages/BeforeAfter';
-import CaseStudies from './pages/CaseStudies';
-import Chat from './pages/Chat';
-import Dashboard from './pages/Dashboard';
-import DataExport from './pages/DataExport';
-import Export from './pages/Export';
-import Graphs from './pages/Graphs';
-import GreenEnergy from './pages/GreenEnergy';
-import Helpline from './pages/Helpline';
-import Fleet from './pages/Fleet';
-import Home from './pages/Home';
-import SafetyInfo from './pages/SafetyInfo';
-import Settings from './pages/Settings';
+import { lazy } from 'react';
 import __Layout from './Layout.jsx';
 
+const Alerts = lazy(() => import('./pages/Alerts'));
+const BeforeAfter = lazy(() => import('./pages/BeforeAfter'));
+const CaseStudies = lazy(() => import('./pages/CaseStudies'));
+const Chat = lazy(() => import('./pages/Chat'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const DataExport = lazy(() => import('./pages/DataExport'));
+const Export = lazy(() => import('./pages/Export'));
+const Fleet = lazy(() => import('./pages/Fleet'));
+const Graphs = lazy(() => import('./pages/Graphs'));
+const GreenEnergy = lazy(() => import('./pages/GreenEnergy'));
+const Helpline = lazy(() => import('./pages/Helpline'));
+const Home = lazy(() => import('./pages/Home'));
+const SafetyInfo = lazy(() => import('./pages/SafetyInfo'));
+const Settings = lazy(() => import('./pages/Settings'));
 
 export const PAGES = {
     "Alerts": Alerts,
@@ -79,7 +36,7 @@ export const PAGES = {
     "Home": Home,
     "SafetyInfo": SafetyInfo,
     "Settings": Settings,
-}
+};
 
 export const pagesConfig = {
     mainPage: "Dashboard",

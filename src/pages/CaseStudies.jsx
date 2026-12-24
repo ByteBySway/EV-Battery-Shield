@@ -56,7 +56,7 @@ export default function CaseStudies() {
       <div className="sticky top-0 z-40 bg-gray-950/80 backdrop-blur-xl border-b border-gray-800/50">
         <div className="px-4 py-4 flex items-center gap-3">
           <Link to={createPageUrl('Dashboard')}>
-            <Button variant="ghost" size="icon" className="text-gray-400 hover:text-white">
+            <Button variant="ghost" size="icon" aria-label="Back to dashboard" className="text-gray-400 hover:text-white">
               <ArrowLeft className="w-5 h-5" />
             </Button>
           </Link>
@@ -117,9 +117,11 @@ export default function CaseStudies() {
               {/* News Image */}
               {study.image && (
                 <div className="mt-3">
-                  <img 
-                    src={study.image} 
+                  <img
+                    src={study.image}
                     alt={study.title}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full rounded-lg border border-red-700/30"
                   />
                 </div>

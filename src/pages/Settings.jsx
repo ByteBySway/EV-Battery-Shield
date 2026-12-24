@@ -58,6 +58,14 @@ export default function Settings() {
   });
 
   const handleSave = () => {
+    if (formData.temp_warning_threshold >= formData.temp_critical_threshold) {
+      toast.error('Warning temperature threshold must be lower than critical threshold');
+      return;
+    }
+    if (formData.voltage_min_threshold >= formData.voltage_max_threshold) {
+      toast.error('Minimum safe voltage must be lower than maximum safe voltage');
+      return;
+    }
     saveMutation.mutate(formData);
   };
 
@@ -68,7 +76,7 @@ export default function Settings() {
         <div className="px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Link to={createPageUrl('Dashboard')}>
-              <Button variant="ghost" size="icon" className="text-gray-400 hover:text-white">
+              <Button variant="ghost" size="icon" aria-label="Back to dashboard" className="text-gray-400 hover:text-white">
                 <ArrowLeft className="w-5 h-5" />
               </Button>
             </Link>

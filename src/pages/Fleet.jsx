@@ -31,7 +31,7 @@ export default function Fleet() {
       {/* Header */}
       <div className="sticky top-0 z-40 bg-gray-950/80 backdrop-blur-xl border-b border-gray-800/50">
         <div className="px-4 py-4 flex items-center gap-3">
-          <Link to={createPageUrl('Dashboard')}>
+          <Link to={createPageUrl('Dashboard')} aria-label="Back to dashboard" className="p-1.5 rounded-lg hover:bg-gray-800/60 transition-colors">
             <ChevronLeft className="w-5 h-5 text-gray-400" />
           </Link>
           <div>

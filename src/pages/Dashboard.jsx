@@ -196,7 +196,7 @@ export default function Dashboard() {
           </div>
           <div className="flex items-center gap-2">
             <Link to={createPageUrl('Alerts')}>
-              <Button variant="ghost" size="icon" className="relative text-gray-400 hover:text-white">
+              <Button variant="ghost" size="icon" aria-label="View alerts" className="relative text-gray-400 hover:text-white">
                 <Bell className="w-5 h-5" />
                 {unreadAlerts > 0 && (
                   <motion.span
@@ -210,7 +210,7 @@ export default function Dashboard() {
               </Button>
             </Link>
             <Link to={createPageUrl('Settings')}>
-              <Button variant="ghost" size="icon" className="text-gray-400 hover:text-white">
+              <Button variant="ghost" size="icon" aria-label="Open settings" className="text-gray-400 hover:text-white">
                 <Settings className="w-5 h-5" />
               </Button>
             </Link>

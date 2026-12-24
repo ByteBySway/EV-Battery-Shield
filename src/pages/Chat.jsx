@@ -365,7 +365,7 @@ Remember: The user trusts you to help them understand and care for their battery
         <div className="px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Link to={createPageUrl('Dashboard')}>
-              <Button variant="ghost" size="icon" className="text-gray-400 hover:text-white">
+              <Button variant="ghost" size="icon" aria-label="Back to dashboard" className="text-gray-400 hover:text-white">
                 <ArrowLeft className="w-5 h-5" />
               </Button>
             </Link>
@@ -385,6 +385,7 @@ Remember: The user trusts you to help them understand and care for their battery
           <Button
             variant="ghost"
             size="icon"
+            aria-label="Clear chat"
             onClick={clearChat}
             className="text-gray-400 hover:text-white"
           >
@@ -425,6 +426,7 @@ Remember: The user trusts you to help them understand and care for their battery
           </div>
           <Button
             onClick={() => handleSend()}
+            aria-label="Send message"
             disabled={!input.trim() || isLoading}
             className="bg-emerald-600 hover:bg-emerald-700 rounded-full w-10 h-10 p-0"
           >
