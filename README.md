@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://github.com/ByteBySway/EV-Battery-Shield">
-    <img src="src/assets/ev_battery_shield_custom_banner.jpg" width="100%" alt="EV Battery Shield Banner" />
+    <img src="src/assets/ev_battery_shield_minimal_banner.jpg" width="100%" alt="EV Battery Shield Banner" />
   </a>
 </p>
 
